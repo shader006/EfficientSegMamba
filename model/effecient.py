@@ -292,31 +292,33 @@ class EfficientSegMamba(nn.Module):
         )
 
         use_token_kan = (self.kan_enabled or self.skan_enabled) and not self.use_unet_3d_conv
-        if self.use_unet_3d_conv:
-            late_encoder_block = None
-        elif self.skan_enabled:
-            late_encoder_block = TokenSKANPseudo3DBlock
-        elif self.kan_enabled:
-            late_encoder_block = TokenKANPseudo3DBlock
-        else:
-            late_encoder_block = Pseudo3DBottleneckBlock
-
-        if self.use_unet_3d_conv:
-            self.encoder5 = _make_encoder_block(
-                use_unet_3d_conv=True,
-                spatial_dims=spatial_dims,
-                in_channels=self.feat_size[3],
-                out_channels=self.feat_size[3],
-                norm_name=norm_name,
-                res_block=res_block,
-            )
-        else:
-            self.encoder5 = late_encoder_block(
+        token_spatial_mixer = "dwconv" if self.use_unet_3d_conv else "pseudo3d"
+        if self.skan_enabled:
+            self.encoder5 = TokenSKANPseudo3DBlock(
                 in_channels=self.feat_size[3],
                 out_channels=self.feat_size[3],
                 norm_name=norm_name,
                 res_block=res_block,
                 morton_z_enabled=self.kan_morton_z_enabled,
+                spatial_mixer=token_spatial_mixer,
+            )
+        elif self.kan_enabled:
+            self.encoder5 = TokenKANPseudo3DBlock(
+                in_channels=self.feat_size[3],
+                out_channels=self.feat_size[3],
+                norm_name=norm_name,
+                res_block=res_block,
+                morton_z_enabled=self.kan_morton_z_enabled,
+                spatial_mixer=token_spatial_mixer,
+            )
+        else:
+            self.encoder5 = _make_encoder_block(
+                use_unet_3d_conv=self.use_unet_3d_conv,
+                spatial_dims=spatial_dims,
+                in_channels=self.feat_size[3],
+                out_channels=self.feat_size[3],
+                norm_name=norm_name,
+                res_block=res_block,
             )
 
         self.bottleneck_downsample = nn.Sequential(
@@ -324,22 +326,32 @@ class EfficientSegMamba(nn.Module):
             nn.Conv3d(self.feat_size[3], self.hidden_size, kernel_size=2, stride=2),
         )
 
-        if self.use_unet_3d_conv:
-            self.encoder6 = _make_encoder_block(
-                use_unet_3d_conv=True,
-                spatial_dims=spatial_dims,
-                in_channels=self.hidden_size,
-                out_channels=self.hidden_size,
-                norm_name=norm_name,
-                res_block=res_block,
-            )
-        else:
-            self.encoder6 = late_encoder_block(
+        if self.skan_enabled:
+            self.encoder6 = TokenSKANPseudo3DBlock(
                 in_channels=self.hidden_size,
                 out_channels=self.hidden_size,
                 norm_name=norm_name,
                 res_block=res_block,
                 morton_z_enabled=self.kan_morton_z_enabled,
+                spatial_mixer=token_spatial_mixer,
+            )
+        elif self.kan_enabled:
+            self.encoder6 = TokenKANPseudo3DBlock(
+                in_channels=self.hidden_size,
+                out_channels=self.hidden_size,
+                norm_name=norm_name,
+                res_block=res_block,
+                morton_z_enabled=self.kan_morton_z_enabled,
+                spatial_mixer=token_spatial_mixer,
+            )
+        else:
+            self.encoder6 = _make_encoder_block(
+                use_unet_3d_conv=self.use_unet_3d_conv,
+                spatial_dims=spatial_dims,
+                in_channels=self.hidden_size,
+                out_channels=self.hidden_size,
+                norm_name=norm_name,
+                res_block=res_block,
             )
 
         # Matches advanced_model: when skan_enabled=True, decoder5/decoder4 use P3D + Onsampling.

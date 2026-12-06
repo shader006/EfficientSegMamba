@@ -79,6 +79,7 @@ def build_model(label_mode: str, device: torch.device) -> torch.nn.Module:
             drop_path_rate=settings.SEGMAMBA_DROP_PATH_RATE,
             hidden_size=settings.SEGMAMBA_HIDDEN_SIZE,
             norm_name=settings.SEGMAMBA_NORM_NAME,
+            onsampling_enabled=settings.SEGMAMBA_ONSAMPLING,
         )
         return model.to(device)
     if model_name in ("efficient_segmamba", "efficientsegmamba", "efficient"):

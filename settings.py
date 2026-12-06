@@ -53,11 +53,11 @@ SEGMAMBA_HIDDEN_SIZE = 768
 SEGMAMBA_NORM_NAME = "instance"
 SEGMAMBA_DROP_PATH_RATE = 0.0
 
-# EfficientSegMamba ablation toggles (currently P3D-only)
+# EfficientSegMamba ablation toggles (currently LSS-SKAN only, no P3D, no Onsampling)
 EFFICIENT_SEGMAMBA_DEPTHS = [1, 1, 1, 1]
 SEGMAMBA_MAMBA_STAGES = [0, 1, 2]
-SEGMAMBA_3D_CONV = False            # False = P3D enabled | True = standard 3D UNETR Conv
-SEGMAMBA_SKAN = False               # TokenSKANPseudo3DBlock at encoder5/encoder6
+SEGMAMBA_3D_CONV = True             # False = P3D enabled | True = standard 3D UNETR Conv
+SEGMAMBA_SKAN = True                # TokenSKANPseudo3DBlock at encoder5/encoder6
 SEGMAMBA_KAN = False                # TokenKANPseudo3DBlock at encoder5/encoder6 & decoder5/decoder4
 SEGMAMBA_ONSAMPLING = False         # False = ConvTranspose3d | True = Onsampling
 SEGMAMBA_FUE = False                # False = nn.Identity | True = FUE skip gating

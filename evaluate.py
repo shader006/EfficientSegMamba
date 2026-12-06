@@ -141,6 +141,8 @@ def apply_saved_settings(ckpt: Dict[str, Any], run_dir: Optional[Path]) -> Dict[
     for key in model_keys:
         if key in saved and hasattr(settings, key):
             setattr(settings, key, saved[key])
+    if str(saved.get("MODEL_NAME", "")).lower() == "segmamba" and "SEGMAMBA_ONSAMPLING" not in saved:
+        settings.SEGMAMBA_ONSAMPLING = False
     return saved
 
 

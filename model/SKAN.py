@@ -254,6 +254,27 @@ KANLinear = _load_optional_kanlinear()
 # Token KAN / SKAN Pseudo-3D blocks (from advanced_model/model_segmamba/skan.py)
 # -----------------------------------------------------------------------------
 
+def _make_token_spatial_mixer(
+    channels: int,
+    norm_name: str = "instance",
+    bottleneck_ratio: int = 4,
+    spatial_mixer: str = "pseudo3d",
+) -> nn.Module:
+    if str(spatial_mixer).lower() == "dwconv":
+        return nn.Sequential(
+            nn.Conv3d(channels, channels, kernel_size=3, padding=1, groups=channels, bias=False),
+            _norm3d(channels, norm_name),
+            _make_activation("gelu"),
+        )
+    return Pseudo3DBottleneckBlock(
+        channels,
+        channels,
+        norm_name=norm_name,
+        bottleneck_ratio=bottleneck_ratio,
+        res_block=False,
+    )
+
+
 class TokenKANPseudo3DBlock(nn.Module):
     def __init__(
         self,
@@ -263,6 +284,7 @@ class TokenKANPseudo3DBlock(nn.Module):
         bottleneck_ratio: int = 4,
         res_block: bool = True,
         morton_z_enabled: bool = False,
+        spatial_mixer: str = "pseudo3d",
         linear_cls: Optional[Any] = None,
         linear_name: str = "KANLinear",
     ) -> None:
@@ -283,21 +305,19 @@ class TokenKANPseudo3DBlock(nn.Module):
         self.token_norm1 = nn.LayerNorm(in_channels)
         self.fc1 = self.linear_cls(in_channels, out_channels)
         self.token_norm2 = nn.LayerNorm(out_channels)
-        self.mixer1 = Pseudo3DBottleneckBlock(
-            out_channels,
+        self.mixer1 = _make_token_spatial_mixer(
             out_channels,
             norm_name=norm_name,
             bottleneck_ratio=bottleneck_ratio,
-            res_block=False,
+            spatial_mixer=spatial_mixer,
         )
         self.token_norm3 = nn.LayerNorm(out_channels)
         self.fc2 = self.linear_cls(out_channels, out_channels)
-        self.mixer2 = Pseudo3DBottleneckBlock(
-            out_channels,
+        self.mixer2 = _make_token_spatial_mixer(
             out_channels,
             norm_name=norm_name,
             bottleneck_ratio=bottleneck_ratio,
-            res_block=False,
+            spatial_mixer=spatial_mixer,
         )
         self.out_norm = _norm3d(out_channels, norm_name)
         self.act = _make_activation("gelu")

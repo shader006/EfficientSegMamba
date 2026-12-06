@@ -17,7 +17,9 @@ from functools import partial
 from monai.networks.blocks.dynunet_block import UnetOutBlock
 from monai.networks.blocks.unetr_block import UnetrBasicBlock, UnetrUpBlock
 from mamba_ssm import Mamba
-import torch.nn.functional as F 
+import torch.nn.functional as F
+
+from .Onsampling import Onsampling
 
 class LayerNorm(nn.Module):
     r""" LayerNorm that supports two data formats: channels_last (default) or channels_first.
@@ -206,8 +208,10 @@ class SegMamba(nn.Module):
         conv_block: bool = True,
         res_block: bool = True,
         spatial_dims=3,
+        onsampling_enabled: bool = False,
     ) -> None:
         super().__init__()
+        self.onsampling_enabled = bool(onsampling_enabled)
 
         self.hidden_size = hidden_size
         self.in_chans = in_chans
@@ -307,6 +311,31 @@ class SegMamba(nn.Module):
             norm_name=norm_name,
             res_block=res_block,
         )
+        if self.onsampling_enabled:
+            self.decoder5.transp_conv = Onsampling(
+                spatial_dims=spatial_dims,
+                in_channels=self.hidden_size,
+                out_channels=self.feat_size[3],
+                dyscope=True,
+            )
+            self.decoder4.transp_conv = Onsampling(
+                spatial_dims=spatial_dims,
+                in_channels=self.feat_size[3],
+                out_channels=self.feat_size[2],
+                dyscope=True,
+            )
+            self.decoder3.transp_conv = Onsampling(
+                spatial_dims=spatial_dims,
+                in_channels=self.feat_size[2],
+                out_channels=self.feat_size[1],
+                dyscope=True,
+            )
+            self.decoder2.transp_conv = Onsampling(
+                spatial_dims=spatial_dims,
+                in_channels=self.feat_size[1],
+                out_channels=self.feat_size[0],
+                dyscope=True,
+            )
         self.decoder1 = UnetrBasicBlock(
             spatial_dims=spatial_dims,
             in_channels=self.feat_size[0],

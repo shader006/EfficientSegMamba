@@ -149,7 +149,7 @@ def _make_decoder_block(
     res_block: bool,
 ) -> nn.Module:
     if use_unet_3d_conv:
-        return UnetrUpBlock(
+        block = UnetrUpBlock(
             spatial_dims=spatial_dims,
             in_channels=in_channels,
             out_channels=out_channels,
@@ -158,6 +158,14 @@ def _make_decoder_block(
             norm_name=norm_name,
             res_block=res_block,
         )
+        if upsample_mode == "onsampling":
+            block.transp_conv = Onsampling(
+                spatial_dims=spatial_dims,
+                in_channels=in_channels,
+                out_channels=out_channels,
+                dyscope=True,
+            )
+        return block
     return Pseudo3DUpBlock(
         spatial_dims=spatial_dims,
         in_channels=in_channels,
